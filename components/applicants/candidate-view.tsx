@@ -11,13 +11,12 @@ import { Button } from "@/components/ui/button";
 import { SkeletonBlock } from "@/components/ui/feedback";
 import { usePortal } from "@/components/shell/use-portal";
 import { formatDate } from "@/lib/format";
-import type { Applicant, ApplicantStatus } from "@/lib/types";
-
-const STAGES: ApplicantStatus[] = ["New", "Shortlisted", "Interviewing", "Hired", "Rejected"];
+import { EMPLOYER_APPLICANT_STATUSES } from "@/lib/status";
+import type { Applicant } from "@/lib/types";
 
 export function CandidateView({ id }: { id: string }) {
   const router = useRouter();
-  const { applicants, state, setApplicantStatus } = usePortal();
+  const { applicants, jobs, state, setApplicantStatus } = usePortal();
   const person = applicants.find((item) => item.id === id) ?? applicants.find((item) => item.id === "amit-sharma");
   const [tab, setTab] = useState<"overview" | "resume">(state === "resume" || state === "no-resume" || state === "unsupported" || state === "resume-error" ? "resume" : "overview");
   const [page, setPage] = useState(0);
@@ -77,6 +76,8 @@ export function CandidateView({ id }: { id: string }) {
   }
   const candidate = person;
   const detail = candidate.detail;
+  const listing = jobs.find((item) => item.id === candidate.jobId);
+  const withdrawn = candidate.status === "Withdrawn";
   const resume = detail?.resume ?? null;
 
   return (
@@ -91,18 +92,22 @@ export function CandidateView({ id }: { id: string }) {
           </div>
           <p className="text-body-sm-regular text-text-secondary">{candidate.phone} · {candidate.location} · {candidate.experience} experience</p>
         </div>
-        <div className="relative flex flex-wrap gap-[8px]">
-          <Button aria-expanded={menu} onClick={() => setMenu((open) => !open)}>
-            Change status <ChevronDown size={16} />
-          </Button>
+        <div className="relative flex flex-wrap items-center gap-[8px]">
+          {withdrawn ? (
+            <p className="max-w-[280px] text-body-sm-regular text-text-secondary">Withdrawn by the candidate. This status is read-only.</p>
+          ) : (
+            <Button aria-expanded={menu} onClick={() => setMenu((open) => !open)}>
+              Change status <ChevronDown size={16} />
+            </Button>
+          )}
           <Button variant="outline" onClick={() => { if (resume) downloadResume(resume); }} disabled={state === "no-resume" || !detail?.resume}>
             <Download size={16} /> Download resume
           </Button>
-          {menu ? (
+          {menu && !withdrawn ? (
             <div className="absolute top-[48px] left-[0px] z-20 w-[176px] rounded-md border border-border-default bg-white py-[4px] shadow-lg">
-              {STAGES.map((stage) => (
+              {EMPLOYER_APPLICANT_STATUSES.map((stage) => (
                 <button key={stage} className="block w-full px-[12px] py-[8px] text-left text-body-sm-regular hover:bg-grey-grey-100" onClick={() => { setApplicantStatus(candidate.id, stage); setMenu(false); }}>
-                  {stage === "Rejected" ? "Not selected" : stage}
+                  {stage}
                 </button>
               ))}
             </div>
@@ -174,7 +179,8 @@ export function CandidateView({ id }: { id: string }) {
           </div>
           <div className="space-y-[16px]">
             <Card title="Application Details">
-              <Row label="Job applied for" value={candidate.jobTitle} />
+              <Row label="Job applied for" value={listing ? `${candidate.jobTitle} (${listing.code})` : candidate.jobTitle} />
+              <Row label="Employer" value="Raipur Builder Pvt. Ltd." />
               <Row label="Application date" value={formatDate(candidate.appliedOn)} />
               {detail?.source ? <Row label="Source" value={detail.source} /> : null}
             </Card>

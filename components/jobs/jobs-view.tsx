@@ -86,7 +86,7 @@ export function JobsView() {
 
   function onAction(job: Job, action: JobActionId) {
     if (action === "edit") {
-      router.push(`/post-job?state=details&job=${job.id}`);
+      router.push(job.status === "returned" ? `/post-job?edit=${job.id}` : `/post-job?state=details&job=${job.id}`);
       return;
     }
     if (action === "duplicate") {
@@ -183,7 +183,7 @@ export function JobsView() {
                     {job.listReason && job.status === "returned" ? (
                       <p className="text-label-regular text-error-default">
                         {job.listReason}{" "}
-                        <Link href={`/jobs/${job.id}?state=returned`} className="font-medium">Fix and resubmit →</Link>
+                        <Link href={`/post-job?edit=${job.id}`} className="font-medium">Fix and resubmit →</Link>
                       </p>
                     ) : null}
                   </td>

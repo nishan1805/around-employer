@@ -2,7 +2,7 @@
 
 import { AlertCircle, Calendar, Check, ChevronLeft, ChevronRight, FileText, Info, List, Minus, Pencil, Plus, Sparkles } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Banner } from "@/components/ui/banner";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -11,7 +11,7 @@ import { ProgressBar } from "@/components/ui/progress-bar";
 import { usePortal } from "@/components/shell/use-portal";
 import { BENEFITS, CATEGORIES, LOCATIONS } from "@/lib/fixtures";
 import { formatInr } from "@/lib/format";
-import { canSubmitJobForReview, submitBlockReason } from "@/lib/status";
+import { RESUBMIT_REVIEW_NEXT, SUBMIT_REVIEW_NEXT, canSubmitJobForReview, submitBlockReason } from "@/lib/status";
 import { uid } from "@/lib/utils";
 import type { EmploymentType, Job, JobStatus, SalaryType, WorkArrangement } from "@/lib/types";
 
@@ -70,7 +70,7 @@ const AI_DRAFT: Draft = {
   employmentType: "Full-time",
   workArrangement: "On-site",
   description: [
-    "Raipur Builder is hiring a Site Supervisor in Shankar Nagar, Raipur.",
+    "Raipur Builder Pvt. Ltd. is hiring a Site Supervisor in Shankar Nagar, Raipur.",
     "The role covers site coordination, drawings and day-to-day construction work across Raipur and Bhilai.",
     "You will guide the site team, check work against drawings, and keep the site safe through the working day.",
     "Hours are 9:00 AM – 6:00 PM. This is an on-site construction role.",
@@ -85,11 +85,13 @@ const AI_DRAFT: Draft = {
 /** Figma Post a Job frames: E08a choose, E08b paste, E08c processing, E08e extract failed, E08f AI-filled details, E08g manual details, E08h pay, E08i review, E08j submit confirm. There is no E08d. */
 
 export function PostJobView() {
-  const router = useRouter();
   const search = useSearchParams();
   const { state, account, verification, upsertJob, jobs } = usePortal();
-  const linked = jobs.find((item) => item.id === search.get("job"));
-  const [phase, setPhase] = useState(initialPhase(state));
+  const editId = search.get("edit");
+  const linked = jobs.find((item) => item.id === (editId ?? search.get("job")));
+  const correcting = Boolean(editId) || linked?.status === "returned";
+  const [phase, setPhase] = useState(initialPhase(state, correcting));
+  const [submittedMode, setSubmittedMode] = useState<"new" | "resubmit" | null>(null);
   const [method, setMethod] = useState<"ai" | "manual">("ai");
   const [skillDraft, setSkillDraft] = useState("");
   const [paste, setPaste] = useState("Site Supervisor in Shankar Nagar, Raipur. Full-time, on-site. Coordinate site work, drawings and the construction team. Salary ₹25,000.");
@@ -132,6 +134,9 @@ export function PostJobView() {
       workArrangement: draft.workArrangement || "On-site",
       status,
       submittedOn: status === "pending_review" ? new Date().toISOString().slice(0, 10) : existing?.submittedOn ?? null,
+      returnedOn: status === "pending_review" ? null : existing?.returnedOn ?? null,
+      returnReasons: status === "pending_review" ? undefined : existing?.returnReasons,
+      listReason: status === "pending_review" ? undefined : existing?.listReason,
       description: draft.description,
       skills: draft.skills.split(",").map((item) => item.trim()).filter(Boolean),
       openings: Number(draft.openings) || 1,
@@ -206,6 +211,11 @@ export function PostJobView() {
     setSaveNote("saved");
   }, [phase, stepIndex]);
   const chars = paste.length;
+  const resubmit = originStatusRef.current === "returned";
+
+  if (phase === "submitted") {
+    return <SubmittedConfirmation title={draft.title || "This job"} resubmit={submittedMode === "resubmit"} />;
+  }
 
   return (
     <div>
@@ -213,7 +223,7 @@ export function PostJobView() {
       {phase === "choose" ? (
         <div>
           <h1 className="text-display-small-semibold">Post a job</h1>
-          <p className="mt-[4px] text-body-regular text-text-secondary">Choose the method that works best for you. You can review and edit all details before publishing.</p>
+          <p className="mt-[4px] text-body-regular text-text-secondary">Choose the method that works best for you. You can review and edit all details before submitting for review. Nothing goes live until Admin approves it.</p>
           <div className="mt-[24px] grid w-full max-w-[904px] items-stretch gap-[24px] sm:grid-cols-2">
             <button type="button" onClick={() => setMethod("ai")} aria-pressed={method === "ai"} className={`flex min-h-[187px] flex-col rounded-[12px] border p-[24px] text-left ${method === "ai" ? "border-brand-primary bg-primary-primary-50 ring-[0.5px] ring-inset ring-brand-primary" : "border-border-default bg-white"}`}>
               <span className="flex items-start gap-[12px]">
@@ -246,7 +256,7 @@ export function PostJobView() {
       {phase === "paste" ? (
         <div>
           <h1 className="text-display-small-semibold">Paste a job description</h1>
-          <p className="mt-[8px] text-body-regular text-text-secondary">We&apos;ll extract the job title, pay, work type and requirements. Nothing is posted until you review it.</p>
+          <p className="mt-[8px] text-body-regular text-text-secondary">We&apos;ll extract the job title, pay, work type and requirements. Nothing goes live until you submit it and Admin approves it.</p>
           <section className="mt-[32px] rounded-lg border border-border-default bg-white p-[24px]">
             <div className="flex items-center justify-between text-body-sm-medium">
               <span>Job description <span className="text-error-default">*</span></span>
@@ -255,7 +265,7 @@ export function PostJobView() {
             <TextArea className="mt-[16px] min-h-[240px]" value={paste} onChange={(event) => setPaste(event.target.value)} />
             <div className="mt-[16px] flex items-center gap-[8px] text-label-regular text-text-secondary">
               <Info size={16} className="shrink-0" />
-              <span className="flex-1">We&apos;ll extract the job title, pay, work type and requirements. Nothing is posted until you review it.</span>
+              <span className="flex-1">We&apos;ll extract the job title, pay, work type and requirements. Nothing goes live until Admin approves it.</span>
               <span>{chars} characters</span>
             </div>
             <div className="mt-[16px] border-t border-border-default pt-[16px]">
@@ -280,6 +290,8 @@ export function PostJobView() {
       ) : null}
 
       {stepIndex >= 0 ? (
+        <div className="space-y-[16px]">
+          {resubmit ? <Banner tone="warning" title="Returned for correction" body={correctionBody(linked)} /> : null}
         <div className="grid items-start gap-[24px] lg:grid-cols-[280px_minmax(0,824px)]">
           <aside className="h-fit space-y-[8px] rounded-[16px] border border-border-default bg-white p-[16px]">
             <p className="text-body-semibold">Post a job</p>
@@ -291,7 +303,7 @@ export function PostJobView() {
               {[
                 ["Job Details", "Basic job information and description"],
                 ["Pay & Requirements", "Compensation and additional candidate requirements"],
-                ["Review & Publish", "Final review and publication"],
+                ["Submit for review", resubmit ? "Send the corrected job back to Admin" : "Final check before Admin review"],
               ].map(([title, body], index, steps) => {
                 const current = index === stepIndex;
                 const complete = index < stepIndex;
@@ -474,8 +486,8 @@ export function PostJobView() {
             {phase === "review" ? (
               <div className="space-y-[16px]">
                 <div>
-                  <h1 className="text-display-small-semibold">Review & publish</h1>
-                  <p className="text-body-sm-regular text-text-secondary">Review the job details before submitting. You can go back and edit if needed.</p>
+                  <h1 className="text-display-small-semibold">{resubmit ? "Resubmit for review" : "Submit for review"}</h1>
+                  <p className="text-body-sm-regular text-text-secondary">Review the job details before submitting. You can go back and edit if needed. Nothing is published until Admin approves it.</p>
                 </div>
                 {blocked ? (
                   <Banner
@@ -484,7 +496,9 @@ export function PostJobView() {
                     body={reason ?? "Submit for review is available only when the company is verified and the account is active."}
                     action={<Button href="/verification" size="sm">Continue verification</Button>}
                   />
-                ) : null}
+                ) : (
+                  <Banner tone="info" title="What happens next" body={resubmit ? RESUBMIT_REVIEW_NEXT : SUBMIT_REVIEW_NEXT} />
+                )}
                 <ReviewCard
                   title="Job details"
                   onEdit={() => setPhase("details")}
@@ -504,6 +518,7 @@ export function PostJobView() {
                 <ReviewCard title="Pay & requirements" onEdit={() => setPhase("pay")} rows={[
                   ["Salary type", draft.salaryType],
                   ["Monthly salary", draft.salary ? formatInr(Number(draft.salary)) : "—"],
+                  ...(draft.salaryType === "Salary range" ? [["Maximum monthly salary", draft.salaryMax ? formatInr(Number(draft.salaryMax)) : "—"] as [string, string]] : []),
                   ["Benefits", draft.benefits.join(", ") || "—"],
                   ["Education", draft.education],
                   ["Gender", draft.gender || "—"],
@@ -524,27 +539,31 @@ export function PostJobView() {
                 {phase === "details" ? <Button onClick={() => validateDetails() && setPhase("pay")}>Continue</Button> : null}
                 {phase === "pay" ? <Button onClick={() => validatePay() && setPhase("review")}>Continue</Button> : null}
                 {phase === "review" ? (
-                  <Button disabled={blocked} onClick={() => setConfirm(true)}>Submit for review</Button>
+                  <Button disabled={blocked} onClick={() => setConfirm(true)}>{resubmit ? "Resubmit for review" : "Submit for review"}</Button>
                 ) : null}
               </div>
             </div>
           </section>
+        </div>
         </div>
       ) : null}
 
       {/* E08j Submit confirm */}
       <ConfirmDialog
         open={confirm}
-        title="Submit job for review?"
-        body="Our team checks every job before it goes live, usually within 24 hours. Job approval is separate from your company verification."
+        title={resubmit ? "Resubmit for review?" : "Submit for review?"}
+        body={resubmit ? RESUBMIT_REVIEW_NEXT : SUBMIT_REVIEW_NEXT}
         compact
-        confirmLabel="Submit for review"
+        confirmLabel={resubmit ? "Resubmit for review" : "Submit for review"}
         onCancel={() => setConfirm(false)}
         onConfirm={() => {
+          const mode = originStatusRef.current === "returned" ? "resubmit" : "new";
           submittedRef.current = true;
           dirtyRef.current = false;
           upsertJob(buildJob("pending_review"));
-          router.push("/jobs");
+          setConfirm(false);
+          setSubmittedMode(mode);
+          setPhase("submitted");
         }}
       />
     </div>
@@ -755,7 +774,27 @@ function draftFromJob(job: Job): Draft {
   };
 }
 
-function initialPhase(state: string): "choose" | "paste" | "processing" | "failed" | "details" | "pay" | "review" {
+function correctionBody(job: Job | undefined) {
+  const reasons = job?.returnReasons?.map((reason) => `${reason.field}: ${reason.message}`) ?? [];
+  const detail = reasons.length ? reasons.join(" ") : job?.listReason || "Admin sent this job back for correction.";
+  return `${detail} Edit the fields, then resubmit. ${RESUBMIT_REVIEW_NEXT}`;
+}
+
+function SubmittedConfirmation({ title, resubmit }: { title: string; resubmit: boolean }) {
+  return (
+    <div className="max-w-[720px]">
+      <h1 className="text-display-small-semibold">{resubmit ? "Resubmitted for review" : "Submitted for review"}</h1>
+      <p className="mt-[8px] text-body-regular text-text-secondary">{title} is with Around Admin.</p>
+      <div className="mt-[24px]">
+        <Banner tone="info" title="Pending Review" body={resubmit ? RESUBMIT_REVIEW_NEXT : SUBMIT_REVIEW_NEXT} />
+      </div>
+      <Button className="mt-[24px]" href="/jobs">View My Jobs</Button>
+    </div>
+  );
+}
+
+function initialPhase(state: string, correcting: boolean): "choose" | "paste" | "processing" | "failed" | "details" | "pay" | "review" | "submitted" {
+  if (correcting && (state === "default" || state === "review" || state === "details" || state === "details-ai" || state === "details-invalid")) return "details";
   if (state === "paste") return "paste";
   if (state === "processing") return "processing";
   if (state === "extract-failed") return "failed";

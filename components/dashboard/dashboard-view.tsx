@@ -17,9 +17,9 @@ import { formatRelative } from "@/lib/format";
 import type { ApplicantStatus, JobStatus } from "@/lib/types";
 
 const RECENT = [
-  { id: "priya-verma", initials: "PV", name: "Priya Verma", role: "Architect", when: "2026-10-27", status: "New" as ApplicantStatus, tone: "bg-primary-primary-50 text-brand-primary" },
+  { id: "nishan-kumar-mondal", initials: "NM", name: "Nishan Kumar Mondal", role: "Site Engineer", when: "2026-12-10", status: "Applied" as ApplicantStatus, tone: "bg-grey-grey-100 text-text-primary" },
+  { id: "priya-verma", initials: "PV", name: "Priya Verma", role: "Architect", when: "2026-10-27", status: "Applied" as ApplicantStatus, tone: "bg-grey-grey-100 text-text-primary" },
   { id: "amit-patel", initials: "AP", name: "Amit Patel", role: "Civil Engineer", when: "2026-10-25", status: "Interviewing" as ApplicantStatus, tone: "bg-secondary-secondary-50 text-secondary-secondary-700" },
-  { id: "rahul-sharma", initials: "RS", name: "Rahul Sharma", role: "Civil Engineer", when: "2026-10-21", status: "Shortlisted" as ApplicantStatus, tone: "bg-success-success-50 text-success-success-700" },
 ];
 
 export function DashboardView() {
@@ -137,7 +137,7 @@ export function DashboardView() {
           tone="warning"
           title="Civil Engineer was returned for correction."
           body="Fix the flagged fields and resubmit it for review."
-          action={<Button href="/jobs/safety-officer?state=returned" size="sm">Fix and resubmit</Button>}
+          action={<Button href="/post-job?edit=safety-officer" size="sm">Fix and resubmit</Button>}
         />
       ) : null}
       {state === "expiring" ? (

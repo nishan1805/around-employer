@@ -17,7 +17,14 @@ export type JobStatus =
   | "expired"
   | "closed";
 
-export type ApplicantStatus = "New" | "Shortlisted" | "Interviewing" | "Hired" | "Rejected";
+export type ApplicantStatus =
+  | "Applied"
+  | "Viewed"
+  | "Shortlisted"
+  | "Interviewing"
+  | "Hired"
+  | "Rejected"
+  | "Withdrawn";
 
 export type EmploymentType = "Full-time" | "Part-time" | "Contract" | "Internship";
 export type WorkArrangement = "On-site" | "Hybrid" | "Remote";

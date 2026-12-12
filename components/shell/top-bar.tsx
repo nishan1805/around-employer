@@ -12,7 +12,7 @@ import { usePortal } from "@/components/shell/use-portal";
 /**
  * Employer Top Bar (Figma 1888:12665).
  * Page title on the left. Post a Job, notifications, and the Raipur Builder
- * identity on the right. This is the only top bar in the employer app.
+ * Pvt. Ltd. identity on the right. This is the only top bar in the employer app.
  */
 const TITLES: Record<string, string> = {
   "/": "Dashboard",

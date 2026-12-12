@@ -65,7 +65,7 @@ export function JobDetailView({ id }: { id: string }) {
   function onAction(action: JobActionId) {
     setMenu(false);
     if (action === "edit") {
-      router.push(`/post-job?state=details&job=${job.id}`);
+      router.push(status === "returned" ? `/post-job?edit=${job.id}` : `/post-job?state=details&job=${job.id}`);
       return;
     }
     if (action === "duplicate") {
@@ -88,13 +88,17 @@ export function JobDetailView({ id }: { id: string }) {
           title="This job is under review."
           body={
             <>
-              Editing and pausing are unavailable until review is complete. Review time <PendingDecision value={JOB_REVIEW_SLA_LABEL} />.
+              This job is in Pending Review (In review). It goes live on Around Jobs once Admin approves it. Editing and pausing stay unavailable until then. Review time <PendingDecision value={JOB_REVIEW_SLA_LABEL} />.
             </>
           }
         />
       ) : null}
       {status === "returned" ? (
-        <Banner tone="warning" title="Returned for correction" body="The salary range and job description need changes before this job can go live." />
+        <Banner
+          tone="warning"
+          title="Returned for correction"
+          body={job.listReason ? `${job.listReason}. Fix it and resubmit. The job returns to Pending Review (In review) and goes live on Around Jobs once Admin approves it.` : "Fix the flagged fields and resubmit. The job returns to Pending Review (In review) and goes live on Around Jobs once Admin approves it."}
+        />
       ) : null}
       {status === "paused" ? <Banner tone="warning" title="This job is paused." body="Candidates cannot apply until you resume it." /> : null}
       {status === "expired" ? <Banner tone="danger" title="This job has expired." body="Renew it to start receiving applicants again." /> : null}
@@ -116,11 +120,10 @@ export function JobDetailView({ id }: { id: string }) {
         </div>
         <div className="flex flex-wrap gap-[8px]">
           {status === "active" ? <Button href={`/jobs/${job.id}/applicants`}>View applicants <ArrowRight size={16} /></Button> : null}
-          {status === "returned" || status === "draft" ? (
-            <Button
-              href={canSubmitJobForReview(account, verification) ? `/post-job?state=review&job=${job.id}` : "/post-job?state=gate"}
-            >
-              {status === "returned" ? "Fix and resubmit" : "Submit for review"}
+          {status === "returned" ? <Button href={`/post-job?edit=${job.id}`}>Fix and resubmit</Button> : null}
+          {status === "draft" ? (
+            <Button href={canSubmitJobForReview(account, verification) ? `/post-job?state=review&job=${job.id}` : "/post-job?state=gate"}>
+              Submit for review
             </Button>
           ) : null}
           <button
