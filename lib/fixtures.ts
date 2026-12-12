@@ -232,8 +232,8 @@ const featured: Job[] = [
     employmentType: "Full-time",
     status: "active",
     views: 320,
-    applicants: 15,
-    postedOn: "2026-10-20",
+    applicants: 2,
+    postedOn: "2026-10-31",
     description:
       "Raipur Builder Pvt. Ltd. is hiring a Site Engineer to supervise residential construction in Raipur, Chhattisgarh. The role covers site coordination, drawings, contractor follow-up, and day-to-day quality and safety checks.",
     experience: "2 years – 5 years",
@@ -439,13 +439,13 @@ function applicant(partial: Applicant): Applicant {
 
 const nishanDetail: Applicant["detail"] = {
   about:
-    "Site engineer with three years on residential projects in Raipur. Comfortable with drawings, contractor coordination, and daily quality and safety checks.",
+    "Site engineer with two years on residential projects in Raipur. Comfortable with drawings, contractor coordination, and daily quality and safety checks.",
   skills: ["Site supervision", "AutoCAD", "Quantity estimation", "Safety compliance", "BOQ"],
   experienceItems: [
     {
       title: "Site Engineer",
       org: "Shree Constructions · Raipur",
-      dates: "Jan 2023 – Present (3 years)",
+      dates: "Dec 2024 – Present (2 years)",
       description: "Supervised residential blocks, tracked daily progress against drawings, and coordinated contractors on active sites.",
     },
   ],
@@ -463,7 +463,7 @@ const nishanDetail: Applicant["detail"] = {
     pages: [
       {
         heading: "Nishan Kumar Mondal",
-        body: "Site Engineer\n+91 98900 18005 · nishan.mondal@email.com · Raipur, Chhattisgarh\n\nPROFILE\nSite engineer with 3 years on residential projects in Raipur. Coordinates contractors, checks work against drawings, and keeps daily safety records.\n\nSKILLS\nSite supervision, AutoCAD, Quantity estimation, Safety compliance, BOQ",
+        body: "Site Engineer\n+91 98900 18005 · nishan.mondal@email.com · Raipur, Chhattisgarh\n\nPROFILE\nSite engineer with 2 years on residential projects in Raipur. Coordinates contractors, checks work against drawings, and keeps daily safety records.\n\nSKILLS\nSite supervision, AutoCAD, Quantity estimation, Safety compliance, BOQ",
       },
     ],
   },
@@ -477,8 +477,8 @@ const named: Applicant[] = [
     jobId: "site-engineer",
     jobTitle: "Site Engineer",
     status: "Applied",
-    appliedOn: "2026-12-10",
-    experience: "3 yrs",
+    appliedOn: "2026-12-08",
+    experience: "2 yrs",
     location: "Raipur, Chhattisgarh",
     phone: "+91 98900 18005",
     email: "nishan.mondal@email.com",
