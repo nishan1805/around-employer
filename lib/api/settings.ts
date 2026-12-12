@@ -23,7 +23,7 @@ function read(): SettingsStore {
     if (raw) {
       try {
         const parsed = JSON.parse(raw) as SettingsStore;
-        if (parsed?.prefs?.newApplicant && typeof parsed.prefs.newApplicant === "object" && parsed.account?.companyName === "Raipur Builder") {
+        if (parsed?.prefs?.newApplicant && typeof parsed.prefs.newApplicant === "object" && parsed.account?.companyName === "Raipur Builder Pvt. Ltd.") {
           memory = parsed;
           return memory;
         }

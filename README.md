@@ -74,4 +74,7 @@ These three fields are independent:
 
 - Account: `Active` | `Suspended`
 - Company verification: `not_started` | `in_progress` | `pending` | `verified` | `additional_info_required` | `rejected`
-- Job: `draft` | `pending_review` | `active` | `returned` | `paused` | `expired` | `closed`
+- Job: `draft` | `pending_review` (Pending Review / In review) | `active` | `returned` | `paused` | `expired` | `closed`
+- Application: `Applied` | `Viewed` | `Shortlisted` | `Interviewing` | `Hired` | `Rejected` | `Withdrawn`
+
+The signed-in employer is Raipur Builder Pvt. Ltd. The shared demo job is Site Engineer (AR-001) in Raipur, Chhattisgarh. Nishan Kumar Mondal is an applicant on that job, starting at Applied. Withdrawn applications are seeker-initiated and read-only.

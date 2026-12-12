@@ -7,7 +7,7 @@ Demo OTP code, local only: `482913`.
 ## Shell
 
 - Sidebar: Dashboard, Post a Job, My Jobs, Applicants, Company Profile, Billing, Settings, Help & Support, Logout.
-- Top bar: page title, Post a Job, notifications, and the Raipur Builder account menu (Company profile, Billing, Settings, Help, Logout). The sidebar width and top bar height stay fixed. Page content sits in a centred column with 32px side padding: 1440px for list and table pages, 1280px otherwise, 768px for Post a Job, and 1040px for Settings.
+- Top bar: page title, Post a Job, notifications, and the Raipur Builder Pvt. Ltd. account menu (Company profile, Billing, Settings, Help, Logout). The sidebar width and top bar height stay fixed. Page content sits in a centred column with 32px side padding: 1440px for list and table pages, 1280px otherwise, 768px for Post a Job, and 1040px for Settings.
 - Account `Suspended`: red account banner on every portal page. It is not the verification banner. Posting and publishing stay locked. Drafts can still be edited.
 - Dev panel (`npm run dev`): `?state=`, `?account=`, `?verification=`.
 
@@ -23,7 +23,7 @@ Demo OTP code, local only: `482913`.
 | `expiring` (E00f) | “Civil Engineer expires in 2 days.” Extend / Renew job. |
 | `plan-limit` (E00g) | Job-post limit reached. The included count is shown as Pending decision (`policy.plan.jobPostLimit`). Upgrade plan. |
 | `notifications` (E00h) | Notifications panel open. “Mark all as read”. |
-| `account-menu` (E00i) | Account menu: Raipur Builder, hiring@raipurbuilder.in. |
+| `account-menu` (E00i) | Account menu: Raipur Builder Pvt. Ltd., hiring@raipurbuilder.in. |
 | `loading` (E00j) | Skeleton. |
 | `error` (E00k) | “Couldn't load your dashboard”. “Check your connection and try again. Your jobs and applicants are safe.” Retry. |
 | `new-applicants` (E00l) | New applicants 9, “+2 new”, two highlighted rows. |
@@ -40,7 +40,7 @@ Validation: none on this page. Empty: E00c and the pending drafts/zero metrics. 
 | State | What you see |
 | --- | --- |
 | `default` | Tabs All, Active, Drafts, Pending Review, Returned, Paused, Expired, Closed. Table of 48 jobs, 10 per page. |
-| `returned` | Returned tab. “N jobs were returned for correction…” Each row has its reason and “Fix and resubmit”. |
+| `returned` | Returned tab. “N jobs were returned for correction…” Each row has its reason and “Fix and resubmit”, which opens `/post-job?edit=<jobId>`. |
 | `actions` | Row menu open (Resume, Edit, Close, Duplicate, Delete — items depend on status). |
 | `empty` | “No jobs posted yet”. “Post your first job to start receiving applicants.” |
 | `no-results` | Search “Barista”, location Bhilai. “No jobs match your search”. “Clear filters”. |
@@ -55,7 +55,7 @@ Validation: search and location filters only. Loading/error are not separate fra
 | --- | --- |
 | `active` (E13a) | View applicants, actions menu (View applicants, Edit, Pause, Duplicate, Close job). |
 | `pending-review` (E13b) | “This job is under review.” Edit and Pause disabled. |
-| `returned` (E13c) | Reviewer note with salary range and job description. “Fix and resubmit”. |
+| `returned` (E13c) | Reviewer note with the return reason. “Fix and resubmit” opens the prefilled correction screen. |
 | `paused` (E13d) | “This job is paused.” Resume job. |
 | `closed` (E13e) | “This job is closed.” |
 | `expired` (E13f) | “This job has expired.” Renew job. |
@@ -74,27 +74,31 @@ Figma frames are E08a choose, E08b paste, E08c processing, E08e extract failed, 
 | `paste` | E08b | “Paste a job description”. Extract stays disabled under 20 characters. “Your text is saved as you go.” |
 | `processing` | E08c | “Extracting job details…”. Analysing description / Identifying key details / Preparing form. “Use manual entry”. |
 | `extract-failed` | E08e | “We couldn’t extract the job details”. Tips: include title, location, responsibilities and salary; use a clear description; avoid images or scans. Try again / Create manually. |
-| `details` / `details-invalid` | E08g | Step indicator: Job details, Pay & requirements, Review. Required: title, category, location, description. Invalid state shows those errors. |
+| `details` / `details-invalid` | E08g | Step indicator: Job details, Pay & requirements, Submit for review. Required: title, category, location, description. Invalid state shows those errors. |
 | `details-ai` | E08f | Same form, filled from the pasted description. |
 | `pay` | E08h | Salary type Fixed or Range. Salary required. Range also needs a maximum. Benefits optional. |
-| `review` | E08i | Summary with Edit links. |
-| `confirm` | E08j | “Submit for review?” Job becomes `pending_review`. |
+| `review` | E08i | “Submit for review”. Summary with Edit links and a callout: the job enters Pending Review (In review), uses 1 credit, and goes live on Around Jobs once Admin approves it. |
+| `confirm` | E08j | “Submit for review?” Then a confirmation state with the same Pending Review callout. Job becomes `pending_review`. |
 | `gate` | “Verification gate”. Submit disabled. “Continue verification”. Same block when account is Suspended or verification is not `verified`. |
 
 Save draft is allowed on the form steps and writes a `draft` job. It does not submit for review.
+
+Returned jobs open at `/post-job?edit=<jobId>` with Admin’s return reason, editable fields, and “Resubmit for review”. Resubmitting sets the job back to `pending_review`.
 
 ## Applicants `/applicants`
 
 | State | Copy |
 | --- | --- |
-| `default` | Tabs All, New, Shortlisted, Interviewing, Hired, Rejected. |
+| `default` | Tabs All, Applied, Viewed, Shortlisted, Interviewing, Hired, Rejected, Withdrawn. |
 | `no-results` | Search “UX designer”. “No applicants match your search”. “Clear filters”. |
 | `loading` | Skeleton rows. |
 | `error` | “Couldn't load applicants”. “Check your connection and try again. Your search and filters are kept.” Retry. |
 
-`/jobs/[id]/applicants` is the split list. Actions: Shortlist, Schedule interview, Reject. Notes save on Enter. Empty: “No applicants yet”. Resume area: “Resume PDF preview (placeholder)”.
+`/jobs/[id]/applicants` is the split list. Actions: Mark applied, Mark viewed, Shortlist, Schedule interview, Hire, Reject. Withdrawn applications are read-only. Notes save on Enter. Empty: “No applicants yet”. Resume area: “Resume PDF preview (placeholder)”.
 
-Stage chip label for `Rejected` is “Not selected”. The filter tab stays “Rejected”.
+Shared demo: Nishan Kumar Mondal applied for Site Engineer (AR-001) at Raipur Builder Pvt. Ltd. in Raipur, Chhattisgarh. His status starts at Applied. Sana Dewangan is a withdrawn sample.
+
+Badges use the same seven labels: Applied, Viewed, Shortlisted, Interviewing, Hired, Rejected, Withdrawn.
 
 ## Candidate `/applicants/[id]`
 
@@ -110,7 +114,7 @@ Featured record: Amit Sharma (`/applicants/amit-sharma`).
 | `loading` (E10c) | Skeleton. |
 | `error` (E10d) | “Couldn't load this candidate”. Retry. |
 
-Change status writes New, Shortlisted, Interviewing, Hired, or Rejected. Notes: “Add a private note”. Download builds a local text file. TODO: the real file comes from storage.
+Change status writes Applied, Viewed, Shortlisted, Interviewing, Hired, or Rejected. Withdrawn stays read-only. Notes: “Add a private note”. Download builds a local text file. TODO: the real file comes from storage.
 
 ## Company profile `/company`
 
@@ -163,7 +167,7 @@ Phone ending in `0000`, or a company name containing “fail”, forces the netw
 
 ## Settings `/settings`
 
-Employer account is Raipur Builder (`hiring@raipurbuilder.in`). Team rows use that domain. There is no password.
+Employer account is Raipur Builder Pvt. Ltd. (`hiring@raipurbuilder.in`). Team rows use that domain. There is no password.
 
 Tabs: Account, Team members, Notifications. One column.
 

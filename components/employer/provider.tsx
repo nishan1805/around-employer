@@ -113,7 +113,12 @@ export function EmployerProvider({ children }: { children: ReactNode }) {
         return copy;
       },
       setApplicantStatus: (id, status: ApplicantStatus) =>
-        setApplicants((items) => items.map((item) => (item.id === id ? { ...item, status, highlightNew: false } : item))),
+        setApplicants((items) =>
+          items.map((item) => {
+            if (item.id !== id || item.status === "Withdrawn" || status === "Withdrawn") return item;
+            return { ...item, status, highlightNew: false };
+          }),
+        ),
       addNote: (id, text) =>
         setApplicants((items) =>
           items.map((item) => {

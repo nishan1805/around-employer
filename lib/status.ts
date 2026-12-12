@@ -1,4 +1,35 @@
-import type { AccountStatus, CompanyVerificationStatus, JobStatus } from "@/lib/types";
+import type { AccountStatus, ApplicantStatus, CompanyVerificationStatus, JobStatus } from "@/lib/types";
+
+/** Same seven labels on Employer, Job Seeker, and Admin. */
+export const APPLICANT_STATUSES: ApplicantStatus[] = [
+  "Applied",
+  "Viewed",
+  "Shortlisted",
+  "Interviewing",
+  "Hired",
+  "Rejected",
+  "Withdrawn",
+];
+
+/** Statuses an employer can set. Withdrawn is seeker-initiated and read-only. */
+export const EMPLOYER_APPLICANT_STATUSES: ApplicantStatus[] = [
+  "Applied",
+  "Viewed",
+  "Shortlisted",
+  "Interviewing",
+  "Hired",
+  "Rejected",
+];
+
+export function employerCanChangeApplicant(status: ApplicantStatus) {
+  return status !== "Withdrawn";
+}
+
+export const SUBMIT_REVIEW_NEXT =
+  "This job is not published immediately. It enters Pending Review (In review), uses 1 credit, and goes live on Around Jobs once Admin approves it.";
+
+export const RESUBMIT_REVIEW_NEXT =
+  "Resubmitting moves this job back to Pending Review (In review). It goes live on Around Jobs once Admin approves it.";
 
 export const JOB_STATUS_LABEL: Record<JobStatus, string> = {
   draft: "Draft",

@@ -11,15 +11,12 @@ import { Button } from "@/components/ui/button";
 import { EmptyState, SkeletonBlock } from "@/components/ui/feedback";
 import { usePortal } from "@/components/shell/use-portal";
 import { formatDate } from "@/lib/format";
+import { APPLICANT_STATUSES, EMPLOYER_APPLICANT_STATUSES, employerCanChangeApplicant } from "@/lib/status";
 import type { ApplicantStatus } from "@/lib/types";
 
 const TABS: { id: "all" | ApplicantStatus; label: string }[] = [
   { id: "all", label: "All" },
-  { id: "New", label: "New" },
-  { id: "Shortlisted", label: "Shortlisted" },
-  { id: "Interviewing", label: "Interviewing" },
-  { id: "Hired", label: "Hired" },
-  { id: "Rejected", label: "Rejected" },
+  ...APPLICANT_STATUSES.map((status) => ({ id: status, label: status })),
 ];
 
 export function ApplicantsView({ jobId }: { jobId?: string }) {
@@ -135,7 +132,9 @@ export function ApplicantsView({ jobId }: { jobId?: string }) {
           ) : (
             <tbody>
               {visible.map((person) => {
-                const employment = jobs.find((job) => job.id === person.jobId)?.employmentType ?? "Full-time";
+                const listing = jobs.find((job) => job.id === person.jobId);
+                const employment = listing?.employmentType ?? "Full-time";
+                const jobMeta = listing?.code ? `${listing.code} · ${employment}` : employment;
                 return (
                   <tr key={person.id} className="border-t border-border-default">
                     <td className="px-[12px] py-[12px]"><input aria-label={`Select ${person.name}`} type="checkbox" checked={checked.includes(person.id)} onChange={(event) => setChecked(event.target.checked ? [...checked, person.id] : checked.filter((id) => id !== person.id))} /></td>
@@ -150,7 +149,7 @@ export function ApplicantsView({ jobId }: { jobId?: string }) {
                     </td>
                     <td className="px-[12px] py-[12px]">
                       <span className="block whitespace-nowrap">{person.jobTitle}</span>
-                      <span className="block whitespace-nowrap text-label-regular text-text-secondary">{employment}</span>
+                      <span className="block whitespace-nowrap text-label-regular text-text-secondary">{jobMeta}</span>
                     </td>
                     <td className="px-[12px] py-[12px] whitespace-nowrap"><ApplicantBadge status={person.status} /></td>
                     <td className="px-[12px] py-[12px] whitespace-nowrap">{formatDate(person.appliedOn)}</td>
@@ -181,7 +180,7 @@ export function ApplicantsView({ jobId }: { jobId?: string }) {
       )}
       {menu && (
         <AnchoredMenu key={menu.id} open anchor={menu.anchor} onClose={() => setMenu(null)} className="grid w-[200px] gap-[4px] rounded-[16px] border border-border-default bg-white p-[4px] shadow-[0_2px_4px_#0000000f,0_4px_8px_#0000001a]">
-          {menu.statuses ? (["Interviewing", "Hired", "Rejected"] as const).map((status) => (
+          {menu.statuses ? EMPLOYER_APPLICANT_STATUSES.map((status) => (
             <button key={status} className={menuItem} onClick={() => {
               const ids = menu.id === "bulk" ? checked : [menu.id];
               ids.forEach((id) => setApplicantStatus(id, status));
@@ -193,7 +192,16 @@ export function ApplicantsView({ jobId }: { jobId?: string }) {
             </button>
           )) : (
             <>
-              <button className={menuItem} onClick={() => setMenu({ ...menu, statuses: true })}><RefreshCw size={16} /> Change status <ChevronRight size={16} className="ml-auto" /></button>
+              <button
+                className={menuItem}
+                disabled={menu.id !== "bulk" && !employerCanChangeApplicant(scoped.find((person) => person.id === menu.id)?.status ?? "Applied")}
+                onClick={() => setMenu({ ...menu, statuses: true })}
+              >
+                <RefreshCw size={16} /> Change status <ChevronRight size={16} className="ml-auto" />
+              </button>
+              {menu.id !== "bulk" && scoped.find((person) => person.id === menu.id)?.status === "Withdrawn" ? (
+                <p className="px-[12px] py-[4px] text-label-regular text-text-tertiary">Withdrawn by the candidate. Status is read-only.</p>
+              ) : null}
               <button className={menuItem} disabled={!scoped.find((person) => person.id === menu.id)?.detail?.resume} onClick={() => {
                 const resume = scoped.find((person) => person.id === menu.id)?.detail?.resume;
                 if (resume) downloadResume(resume);
@@ -269,11 +277,18 @@ function SplitReview({
             </div>
             <ApplicantBadge status={selected.status} />
           </div>
-          <div className="flex flex-wrap gap-[8px]">
-            <Button size="sm" onClick={() => onStatus(selected.id, "Shortlisted")}>Shortlist</Button>
-            <Button size="sm" variant="outline" onClick={() => onStatus(selected.id, "Interviewing")}>Schedule interview</Button>
-            <Button size="sm" variant="outline" onClick={() => onStatus(selected.id, "Rejected")}>Reject</Button>
-          </div>
+          {selected.status === "Withdrawn" ? (
+            <p className="text-body-sm-regular text-text-secondary">Withdrawn by the candidate. This status is read-only.</p>
+          ) : (
+            <div className="flex flex-wrap gap-[8px]">
+              <Button size="sm" variant="outline" onClick={() => onStatus(selected.id, "Applied")}>Mark applied</Button>
+              <Button size="sm" onClick={() => onStatus(selected.id, "Viewed")}>Mark viewed</Button>
+              <Button size="sm" onClick={() => onStatus(selected.id, "Shortlisted")}>Shortlist</Button>
+              <Button size="sm" variant="outline" onClick={() => onStatus(selected.id, "Interviewing")}>Schedule interview</Button>
+              <Button size="sm" variant="outline" onClick={() => onStatus(selected.id, "Hired")}>Hire</Button>
+              <Button size="sm" variant="outline" onClick={() => onStatus(selected.id, "Rejected")}>Reject</Button>
+            </div>
+          )}
           <div className="flex h-[192px] items-center justify-center rounded-md bg-background-secondary text-body-sm-regular text-text-secondary">Resume PDF preview (placeholder)</div>
           <div>
             <h3 className="text-body-semibold">Notes</h3>

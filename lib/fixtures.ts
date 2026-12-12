@@ -11,23 +11,23 @@ import type {
 } from "@/lib/types";
 
 const DESC =
-  "Raipur Builder is hiring for this role at our Shankar Nagar, Raipur branch. The work covers site coordination, drawings and day-to-day construction across Raipur and Bhilai.";
+  "Raipur Builder Pvt. Ltd. is hiring for this role at our Shankar Nagar, Raipur branch. The work covers site coordination, drawings and day-to-day construction across Raipur and Bhilai.";
 
 export const EMPLOYER = {
-  companyName: "Raipur Builder",
+  companyName: "Raipur Builder Pvt. Ltd.",
   email: HIRING_EMAIL,
   ownerName: "Rakesh Agrawal",
   avatarInitials: "RB",
   location: "Shankar Nagar, Raipur",
 };
 
-export const LOCATIONS = ["Shankar Nagar, Raipur", "Bhilai", "Durg"];
+export const LOCATIONS = ["Raipur, Chhattisgarh", "Shankar Nagar, Raipur", "Bhilai", "Durg"];
 
 export const COMPANY: CompanyProfile = {
   name: EMPLOYER.companyName,
   industry: "Construction",
   description:
-    "Construction company in Shankar Nagar, Raipur. We hire engineers, supervisors and site teams across Raipur and Bhilai.",
+    "Raipur Builder Pvt. Ltd. builds residential and commercial projects in Raipur, Chhattisgarh. We hire engineers, supervisors and site teams across Raipur and Bhilai.",
   workplaceLocation: EMPLOYER.location,
   workingHours: "9:00 AM – 6:00 PM",
   website: "https://www.raipurbuilder.in",
@@ -44,7 +44,7 @@ export const SETTINGS: AccountSettings = {
   phone: "+91 98XXX XXXXX",
   emailVerified: true,
   phoneVerified: true,
-  companyName: "Raipur Builder",
+  companyName: "Raipur Builder Pvt. Ltd.",
   prefs: {
     newApplicant: { email: true, inApp: true },
     dailySummary: { email: true, sendAt: DAILY_SUMMARY_DEFAULT_TIME },
@@ -95,7 +95,7 @@ export const NOTIFICATIONS: AppNotification[] = [
   {
     id: "n1",
     title: "New applicant",
-    body: "Priya Verma applied for Architect",
+    body: "Nishan Kumar Mondal applied for Site Engineer (AR-001)",
     time: "5 min ago",
     unread: true,
     tone: "applicant",
@@ -156,7 +156,7 @@ const BRANCH = "Shankar Nagar, Raipur";
 const featured: Job[] = [
   job({
     id: "civil",
-    code: "AR-001",
+    code: "AR-006",
     title: "Civil Engineer",
     location: BRANCH,
     category: "Construction",
@@ -203,6 +203,8 @@ const featured: Job[] = [
     applicants: 4,
     postedOn: "2026-10-05",
     returnedOn: "2026-10-27",
+    salaryType: "Salary range",
+    monthlySalary: 18000,
     listReason: "Salary range has no maximum",
     returnReasons: [
       { field: "Salary range", message: "Range has no maximum. Add an upper limit before resubmitting." },
@@ -223,15 +225,23 @@ const featured: Job[] = [
   }),
   job({
     id: "site-engineer",
-    code: "AR-006",
+    code: "AR-001",
     title: "Site Engineer",
-    location: BRANCH,
+    location: "Raipur, Chhattisgarh",
     category: "Construction",
     employmentType: "Full-time",
     status: "active",
     views: 320,
-    applicants: 14,
-    postedOn: "2026-09-15",
+    applicants: 15,
+    postedOn: "2026-10-20",
+    description:
+      "Raipur Builder Pvt. Ltd. is hiring a Site Engineer to supervise residential construction in Raipur, Chhattisgarh. The role covers site coordination, drawings, contractor follow-up, and day-to-day quality and safety checks.",
+    experience: "2 years – 5 years",
+    salaryType: "Salary range",
+    monthlySalary: 25000,
+    salaryMax: 35000,
+    openings: 2,
+    skills: ["Site supervision", "AutoCAD", "Quantity estimation", "Safety"],
   }),
   job({
     id: "project-engineer",
@@ -365,7 +375,9 @@ if (returnedExtras[1]) {
   ];
 }
 
-export const JOBS: Job[] = [...featured, ...extras];
+const siteEngineerJob = featured.find((item) => item.id === "site-engineer");
+const otherFeatured = featured.filter((item) => item.id !== "site-engineer");
+export const JOBS: Job[] = [...(siteEngineerJob ? [siteEngineerJob] : []), ...otherFeatured, ...extras];
 
 export const DASHBOARD_ACTIVE: Pick<Job, "id" | "title" | "employmentType" | "location" | "views" | "applicants" | "status">[] = [
   { id: "civil", title: "Civil Engineer", employmentType: "Full-time", location: BRANCH, views: 412, applicants: 18, status: "active" },
@@ -425,14 +437,63 @@ function applicant(partial: Applicant): Applicant {
   return partial;
 }
 
+const nishanDetail: Applicant["detail"] = {
+  about:
+    "Site engineer with three years on residential projects in Raipur. Comfortable with drawings, contractor coordination, and daily quality and safety checks.",
+  skills: ["Site supervision", "AutoCAD", "Quantity estimation", "Safety compliance", "BOQ"],
+  experienceItems: [
+    {
+      title: "Site Engineer",
+      org: "Shree Constructions · Raipur",
+      dates: "Jan 2023 – Present (3 years)",
+      description: "Supervised residential blocks, tracked daily progress against drawings, and coordinated contractors on active sites.",
+    },
+  ],
+  education: {
+    degree: "Diploma in Civil Engineering",
+    school: "Govt. Polytechnic, Raipur",
+    dates: "2018 – 2021",
+  },
+  employmentPreference: "Full-time",
+  noticePeriod: "30 days",
+  source: "Direct Apply",
+  links: [],
+  resume: {
+    fileName: "Nishan_Kumar_Mondal_Resume.pdf",
+    pages: [
+      {
+        heading: "Nishan Kumar Mondal",
+        body: "Site Engineer\n+91 98900 18005 · nishan.mondal@email.com · Raipur, Chhattisgarh\n\nPROFILE\nSite engineer with 3 years on residential projects in Raipur. Coordinates contractors, checks work against drawings, and keeps daily safety records.\n\nSKILLS\nSite supervision, AutoCAD, Quantity estimation, Safety compliance, BOQ",
+      },
+    ],
+  },
+};
+
 const named: Applicant[] = [
+  applicant({
+    id: "nishan-kumar-mondal",
+    name: "Nishan Kumar Mondal",
+    initials: "NM",
+    jobId: "site-engineer",
+    jobTitle: "Site Engineer",
+    status: "Applied",
+    appliedOn: "2026-12-10",
+    experience: "3 yrs",
+    location: "Raipur, Chhattisgarh",
+    phone: "+91 98900 18005",
+    email: "nishan.mondal@email.com",
+    avatarTone: "blue",
+    highlightNew: true,
+    notes: [],
+    detail: nishanDetail,
+  }),
   applicant({
     id: "amit-sharma",
     name: "Amit Sharma",
     initials: "N",
     jobId: "site-supervisor",
     jobTitle: "Site Supervisor",
-    status: "New",
+    status: "Applied",
     appliedOn: "2026-10-14",
     experience: "2–3 years",
     location: "Raipur, Chhattisgarh",
@@ -449,7 +510,7 @@ const named: Applicant[] = [
     initials: "PV",
     jobId: "architect",
     jobTitle: "Architect",
-    status: "New",
+    status: "Applied",
     appliedOn: "2026-10-27",
     experience: "3 yrs",
     location: "Raipur",
@@ -476,27 +537,12 @@ const named: Applicant[] = [
     notes: [],
   }),
   applicant({
-    id: "rahul-sharma",
-    name: "Rahul Sharma",
-    initials: "RS",
-    jobId: "civil",
-    jobTitle: "Civil Engineer",
-    status: "Shortlisted",
-    appliedOn: "2026-10-21",
-    experience: "2 yrs",
-    location: "Raipur",
-    phone: "+91 9833333333",
-    email: "rahul.sharma@email.com",
-    avatarTone: "green",
-    notes: [],
-  }),
-  applicant({
     id: "aarti-sahu",
     name: "Aarti Sahu",
     initials: "AS",
     jobId: "site-supervisor",
     jobTitle: "Site Supervisor",
-    status: "New",
+    status: "Viewed",
     appliedOn: "2026-10-26",
     experience: "2 yrs",
     location: "Shankar Nagar",
@@ -565,14 +611,31 @@ const named: Applicant[] = [
     avatarTone: "pink",
     notes: [],
   }),
+  applicant({
+    id: "sana-dewangan",
+    name: "Sana Dewangan",
+    initials: "SD",
+    jobId: "site-supervisor",
+    jobTitle: "Site Supervisor",
+    status: "Withdrawn",
+    appliedOn: "2026-10-08",
+    experience: "2 yrs",
+    location: "Raipur, Chhattisgarh",
+    phone: "+91 9891112233",
+    email: "sana.dewangan@email.com",
+    avatarTone: "pink",
+    notes: [],
+  }),
 ];
 
 const statusFill: Applicant["status"][] = [
-  ...Array.from({ length: 9 }, () => "New" as const),
+  ...Array.from({ length: 6 }, () => "Applied" as const),
+  ...Array.from({ length: 3 }, () => "Viewed" as const),
   ...Array.from({ length: 8 }, () => "Shortlisted" as const),
   ...Array.from({ length: 6 }, () => "Interviewing" as const),
   ...Array.from({ length: 3 }, () => "Hired" as const),
-  ...Array.from({ length: 13 }, () => "Rejected" as const),
+  ...Array.from({ length: 11 }, () => "Rejected" as const),
+  ...Array.from({ length: 2 }, () => "Withdrawn" as const),
 ];
 
 const firstNames = ["Anjali", "Vikram", "Sana", "Karan", "Meera", "Arjun", "Divya", "Harsh", "Nisha", "Ravi"];
