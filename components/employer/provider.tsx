@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { APPLICANTS, COMPANY, JOBS, NOTIFICATIONS, SETTINGS, TEAM } from "@/lib/fixtures";
 import { VERIFICATION_REFERENCE_ID } from "@/src/config/policy";
 import { uid } from "@/lib/utils";
@@ -19,6 +19,9 @@ import type {
 
 interface EmployerValue {
   jobs: Job[];
+  draftsReady: boolean;
+  lastDraftId: string | null;
+  storageError: boolean;
   applicants: Applicant[];
   company: CompanyProfile;
   savedCompany: CompanyProfile;
@@ -47,8 +50,46 @@ interface EmployerValue {
 
 const EmployerContext = createContext<EmployerValue | null>(null);
 
+const DRAFT_KEY = "around:employer:drafts:v1";
+
+function readDrafts(): Job[] {
+  const records = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "[]");
+  if (!Array.isArray(records)) return [];
+  return records.filter(job => job && typeof job.id === "string" && job.draftFields &&
+    typeof job.draftFields.title === "string" && Array.isArray(job.draftFields.benefits));
+}
+
 export function EmployerProvider({ children }: { children: ReactNode }) {
   const [jobs, setJobs] = useState<Job[]>(() => structuredClone(JOBS));
+  const [draftsReady, setDraftsReady] = useState(false);
+  const [lastDraftId, setLastDraftId] = useState<string | null>(null);
+  const [storageError, setStorageError] = useState(false);
+
+  useEffect(() => {
+    try {
+      const drafts = readDrafts();
+      const ids = new Set(drafts.map(job => job.id));
+      setJobs(current => [...drafts, ...current.filter(job => !ids.has(job.id))]);
+      setLastDraftId(drafts[0]?.id ?? null);
+    } catch {
+      setStorageError(true);
+    }
+    setDraftsReady(true);
+  }, []);
+
+  // Write synchronously so pagehide can save the last keystrokes before a reload.
+  function cacheDraft(id: string, job?: Job) {
+    try {
+      const drafts = readDrafts().filter(record => record.id !== id);
+      if (job?.draftFields) drafts.unshift(job);
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify(drafts));
+      setLastDraftId(drafts[0]?.id ?? null);
+      setStorageError(false);
+    } catch {
+      setStorageError(true);
+    }
+  }
+
   const [applicants, setApplicants] = useState<Applicant[]>(() => structuredClone(APPLICANTS));
   const [savedCompany, setSavedCompany] = useState<CompanyProfile>(() => structuredClone(COMPANY));
   const [company, setCompany] = useState<CompanyProfile>(() => structuredClone(COMPANY));
@@ -62,6 +103,9 @@ export function EmployerProvider({ children }: { children: ReactNode }) {
   const value = useMemo<EmployerValue>(
     () => ({
       jobs,
+      draftsReady,
+      lastDraftId,
+      storageError,
       applicants,
       company,
       savedCompany,
@@ -86,16 +130,21 @@ export function EmployerProvider({ children }: { children: ReactNode }) {
           },
         ]),
       removeMember: (id) => setTeam((members) => members.filter((member) => member.id !== id || member.you)),
-      upsertJob: (job) =>
+      upsertJob: (job) => {
+        cacheDraft(job.id, job);
         setJobs((items) => {
           const index = items.findIndex((item) => item.id === job.id);
           if (index === -1) return [job, ...items];
           const next = [...items];
           next[index] = job;
           return next;
-        }),
+        });
+      },
       patchJob: (id, patch) => setJobs((items) => items.map((item) => (item.id === id ? { ...item, ...patch } : item))),
-      removeJob: (id) => setJobs((items) => items.filter((item) => item.id !== id)),
+      removeJob: (id) => {
+        cacheDraft(id);
+        setJobs(items => items.filter(item => item.id !== id));
+      },
       duplicateJob: (id) => {
         const source = jobs.find((item) => item.id === id);
         if (!source) return null;
@@ -104,6 +153,7 @@ export function EmployerProvider({ children }: { children: ReactNode }) {
           id: uid("job"),
           code: `AR-${String(jobs.length + 1).padStart(3, "0")}`,
           title: `${source.title} (copy)`,
+          draftFields: source.draftFields ? { ...source.draftFields, title: `${source.title} (copy)` } : undefined,
           status: "draft" satisfies JobStatus,
           views: 0,
           applicants: 0,
@@ -133,7 +183,7 @@ export function EmployerProvider({ children }: { children: ReactNode }) {
       setVerificationStatus,
       referenceId,
     }),
-    [applicants, company, jobs, location, notifications, referenceId, savedCompany, settings, team, verificationStatus],
+    [applicants, company, draftsReady, lastDraftId, storageError, jobs, location, notifications, referenceId, savedCompany, settings, team, verificationStatus],
   );
 
   return <EmployerContext.Provider value={value}>{children}</EmployerContext.Provider>;

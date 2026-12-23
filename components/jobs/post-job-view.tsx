@@ -2,6 +2,7 @@
 
 import { AlertCircle, Calendar, Check, ChevronLeft, ChevronRight, FileText, Info, List, Minus, Pencil, Plus, Sparkles } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Banner } from "@/components/ui/banner";
@@ -13,30 +14,7 @@ import { BENEFITS, CATEGORIES, LOCATIONS } from "@/lib/fixtures";
 import { formatInr } from "@/lib/format";
 import { RESUBMIT_REVIEW_NEXT, SUBMIT_REVIEW_NEXT, canSubmitJobForReview, submitBlockReason } from "@/lib/status";
 import { uid } from "@/lib/utils";
-import type { EmploymentType, Job, JobStatus, SalaryType, WorkArrangement } from "@/lib/types";
-
-interface Draft {
-  title: string;
-  category: string;
-  openings: string;
-  location: string;
-  employmentType: EmploymentType | "";
-  workArrangement: WorkArrangement | "";
-  experience: string;
-  deadline: string;
-  description: string;
-  skills: string;
-  salaryType: SalaryType;
-  salary: string;
-  salaryMax: string;
-  benefits: string[];
-  education: string;
-  startDate: string;
-  gender: string;
-  age: string;
-  ageMax: string;
-  extra: string;
-}
+import type { JobDraft as Draft, EmploymentType, Job, JobStatus, SalaryType, WorkArrangement } from "@/lib/types";
 
 const EMPTY: Draft = {
   title: "",
@@ -86,9 +64,17 @@ const AI_DRAFT: Draft = {
 
 export function PostJobView() {
   const search = useSearchParams();
-  const { state, account, verification, upsertJob, jobs } = usePortal();
+  const { draftsReady } = usePortal();
+  if (!draftsReady) return null;
+  return <JobEditor key={search.toString()} />;
+}
+
+function JobEditor() {
+  const search = useSearchParams();
+  const { state, account, verification, upsertJob, jobs, href, lastDraftId, storageError } = usePortal();
   const editId = search.get("edit");
   const linked = jobs.find((item) => item.id === (editId ?? search.get("job")));
+  const recovery = jobs.find(job => job.id === lastDraftId && job.draftFields);
   const correcting = Boolean(editId) || linked?.status === "returned";
   const [phase, setPhase] = useState(initialPhase(state, correcting));
   const [submittedMode, setSubmittedMode] = useState<"new" | "resubmit" | null>(null);
@@ -150,6 +136,8 @@ export function PostJobView() {
       minimumAge: [draft.age, draft.ageMax].filter(Boolean).join(" – "),
       startDate: draft.startDate,
       deadline: draft.deadline,
+      additionalRequirements: draft.extra,
+      draftFields: status === "pending_review" ? undefined : draft,
     };
   }
 
@@ -196,6 +184,7 @@ export function PostJobView() {
     if (!dirtyRef.current || stepIndex < 0) return;
     setSaveNote("saving");
     const timer = window.setTimeout(() => {
+      if (!dirtyRef.current || submittedRef.current) return;
       persistRef.current();
       dirtyRef.current = false;
       setSaveNote("saved");
@@ -210,6 +199,20 @@ export function PostJobView() {
     dirtyRef.current = false;
     setSaveNote("saved");
   }, [phase, stepIndex]);
+  useEffect(() => {
+    function flush() {
+      if (dirtyRef.current && !submittedRef.current) {
+        persistRef.current();
+        dirtyRef.current = false;
+      }
+    }
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, []);
+
   const chars = paste.length;
   const resubmit = originStatusRef.current === "returned";
 
@@ -224,6 +227,12 @@ export function PostJobView() {
         <div>
           <h1 className="text-display-small-semibold">Post a job</h1>
           <p className="mt-[4px] text-body-regular text-text-secondary">Choose the method that works best for you. You can review and edit all details before submitting for review. Nothing goes live until Admin approves it.</p>
+          {recovery && (
+            <div className="mt-5 flex max-w-[904px] items-center justify-between gap-4 rounded-lg border border-border-default bg-white p-4">
+              <p className="min-w-0 truncate text-body-sm-medium">Saved in this tab · {recovery.title}</p>
+              <Link className="shrink-0 text-body-sm-semibold text-brand-primary" href={`${href("/post-job", "details")}&job=${encodeURIComponent(recovery.id)}`}>Resume draft</Link>
+            </div>
+          )}
           <div className="mt-[24px] grid w-full max-w-[904px] items-stretch gap-[24px] sm:grid-cols-2">
             <button type="button" onClick={() => setMethod("ai")} aria-pressed={method === "ai"} className={`flex min-h-[187px] flex-col rounded-[12px] border p-[24px] text-left ${method === "ai" ? "border-brand-primary bg-primary-primary-50 ring-[0.5px] ring-inset ring-brand-primary" : "border-border-default bg-white"}`}>
               <span className="flex items-start gap-[12px]">
@@ -403,7 +412,7 @@ export function PostJobView() {
                     {errors.experience ? <p className="mt-[4px] text-label-medium text-error-default">{errors.experience}</p> : null}
                   </div>
                   <div>
-                    <p className="mb-[8px] text-label-medium text-text-primary">Application deadline <span className="text-text-tertiary">(optional)</span></p>
+                    <p className="mb-[8px] md:mb-[28px] text-label-medium text-text-primary">Application deadline <span className="text-text-tertiary">(optional)</span></p>
                     <DateField fieldLabel="Application deadline" value={draft.deadline} onChange={(value) => patch("deadline", value)} />
                   </div>
                 </div>
@@ -531,7 +540,7 @@ export function PostJobView() {
               <p className="mr-auto flex items-center gap-[8px] text-label-regular text-text-secondary">
                 <FileText size={20} /> You can save as draft anytime.
                 {saveNote === "saving" ? <span>Saving…</span> : null}
-                {saveNote === "saved" ? <span className="text-success-success-700">Saved</span> : null}
+                {storageError ? <span role="alert">Tab storage unavailable. Keep this page open.</span> : saveNote === "saved" ? <span className="text-success-success-700">Saved in this tab</span> : null}
               </p>
               <Button variant="outline" onClick={saveDraft}>Save draft</Button>
               <Button variant="outline" onClick={() => setPhase(phase === "details" ? "choose" : phase === "pay" ? "details" : "pay")}>Back</Button>
@@ -749,6 +758,7 @@ function DescriptionPreview({ text }: { text: string }) {
 }
 
 function draftFromJob(job: Job): Draft {
+  if (job.draftFields) return job.draftFields;
   const ages = (job.minimumAge ?? "").split("–").map((item) => item.trim());
   return {
     title: job.title,
@@ -770,7 +780,7 @@ function draftFromJob(job: Job): Draft {
     gender: job.genderPreference ?? "No preference",
     age: ages[0] ?? "",
     ageMax: ages[1] ?? "",
-    extra: "",
+    extra: job.additionalRequirements ?? "",
   };
 }
 

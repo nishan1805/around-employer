@@ -21,7 +21,7 @@ export interface PolicyConfig {
   review: {
     /** TODO: pending decision — company verification review-time copy. */
     verificationSlaLabel: string;
-    /** TODO: pending decision — per-job review-time copy. */
+    /** Estimated job review time. */
     jobReviewSlaLabel: string;
     /** Window shown on the submit-for-review confirmation. Change this value to update the line. */
     jobReviewWindow: string;
@@ -89,6 +89,8 @@ export interface PolicyConfig {
   };
 }
 
+const reviewWindow = "1–2 working days";
+
 export const policy: PolicyConfig = {
   documents: {
     accept: ["application/pdf", "image/jpeg", "image/png"],
@@ -101,8 +103,8 @@ export const policy: PolicyConfig = {
   },
   review: {
     verificationSlaLabel: "usually 1–2 working days",
-    jobReviewSlaLabel: "usually within 24 hours",
-    jobReviewWindow: "48–72 hours",
+    jobReviewSlaLabel: `usually ${reviewWindow}`,
+    jobReviewWindow: reviewWindow,
   },
   otp: {
     length: 6,

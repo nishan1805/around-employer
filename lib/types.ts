@@ -35,7 +35,32 @@ export interface ReturnReason {
   message: string;
 }
 
+export interface JobDraft {
+  title: string;
+  category: string;
+  openings: string;
+  location: string;
+  employmentType: EmploymentType | "";
+  workArrangement: WorkArrangement | "";
+  experience: string;
+  deadline: string;
+  description: string;
+  skills: string;
+  salaryType: SalaryType;
+  salary: string;
+  salaryMax: string;
+  benefits: string[];
+  education: string;
+  startDate: string;
+  gender: string;
+  age: string;
+  ageMax: string;
+  extra: string;
+}
+
 export interface Job {
+  draftFields?: JobDraft;
+  additionalRequirements?: string;
   id: string;
   code: string;
   title: string;

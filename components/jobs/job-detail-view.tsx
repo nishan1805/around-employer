@@ -11,7 +11,6 @@ import { AnchoredMenu } from "@/components/ui/anchored-menu";
 import { Banner, ErrorState, SkeletonBlock } from "@/components/ui/feedback";
 import { usePortal } from "@/components/shell/use-portal";
 import { formatDate, formatInr } from "@/lib/format";
-import { PendingDecision } from "@/components/ui/pending-decision";
 import { JOB_REVIEW_SLA_LABEL } from "@/src/config/policy";
 import { actionsForStatus, type JobActionId } from "@/lib/job-actions";
 import { canSubmitJobForReview } from "@/lib/status";
@@ -88,7 +87,7 @@ export function JobDetailView({ id }: { id: string }) {
           title="This job is under review."
           body={
             <>
-              This job is in Pending Review (In review). It goes live on Around Jobs once Admin approves it. Editing and pausing stay unavailable until then. Review time <PendingDecision value={JOB_REVIEW_SLA_LABEL} />.
+              This job is in Pending Review (In review). It goes live on Around Jobs once Admin approves it. Editing and pausing stay unavailable until then. Review time is {JOB_REVIEW_SLA_LABEL}.
             </>
           }
         />
