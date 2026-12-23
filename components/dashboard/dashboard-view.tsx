@@ -127,7 +127,7 @@ export function DashboardView() {
           title='Job “Site Supervisor” is pending review'
           body={
             <>
-              We&apos;ll notify you when it goes live. Review time <PendingDecision value={JOB_REVIEW_SLA_LABEL} />
+              We&apos;ll notify you when it goes live. Review time is {JOB_REVIEW_SLA_LABEL}
             </>
           }
         />

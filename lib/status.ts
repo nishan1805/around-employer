@@ -1,3 +1,4 @@
+import { JOB_REVIEW_WINDOW } from "@/src/config/policy";
 import type { AccountStatus, ApplicantStatus, CompanyVerificationStatus, JobStatus } from "@/lib/types";
 
 /** Same seven labels on Employer, Job Seeker, and Admin. */
@@ -26,10 +27,10 @@ export function employerCanChangeApplicant(status: ApplicantStatus) {
 }
 
 export const SUBMIT_REVIEW_NEXT =
-  "This job is not published immediately. It enters Pending Review (In review), uses 1 credit, and goes live on Around Jobs once Admin approves it.";
+  `This job is not published immediately. It enters Pending Review (In review), uses 1 credit, and goes live on Around Jobs once Admin approves it. Review usually takes ${JOB_REVIEW_WINDOW}.`;
 
 export const RESUBMIT_REVIEW_NEXT =
-  "Resubmitting moves this job back to Pending Review (In review). It goes live on Around Jobs once Admin approves it.";
+  `Resubmitting moves this job back to Pending Review (In review). It goes live on Around Jobs once Admin approves it. Review usually takes ${JOB_REVIEW_WINDOW}.`;
 
 export const JOB_STATUS_LABEL: Record<JobStatus, string> = {
   draft: "Draft",
